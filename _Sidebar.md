@@ -10,6 +10,7 @@
   - [设置速查](User-Guide#6-设置速查)
   - [常用工作流](User-Guide#7-常用工作流)
   - [排障](User-Guide#8-排障)
+- [WebMarker 网页入库标记说明](WebMarker-Guide)
 - [标准库命名规则](https://github.com/spartawhy117/JvedioNext/blob/master/standard-library-naming-rules.md)
 - [版本更新记录](https://github.com/spartawhy117/JvedioNext/blob/master/CHANGELOG.md)
 - [最新版本下载](https://github.com/spartawhy117/JvedioNext/releases/latest)
