@@ -2,8 +2,19 @@
 
 欢迎查看 `JvedioNext` 用户文档。
 
-- [使用指南](User-Guide)
+## 上手
+
+- [使用指南](User-Guide)：两类媒体库、核心页面、常用工作流与排障入口
+- [Docker 镜像部署](Docker-Deployment)：容器部署、访问控制、升级、灾备与恢复
+
+## 规则与兼容
+
+- [标准库命名规则](Naming-Rules)
+- [STRM 文件写法](STRM-Rules)
+- [MDCX 兼容使用说明](MDCX-Compatibility)
 - [WebMarker 网页入库标记说明](WebMarker-Guide)
-- [标准库命名规则](https://github.com/spartawhy117/JvedioNext/blob/master/doc/wiki/standard-library-naming-rules.md)
+
+## 版本
+
 - [版本更新记录](https://github.com/spartawhy117/JvedioNext/blob/master/CHANGELOG.md)
 - [最新版本下载](https://github.com/spartawhy117/JvedioNext/releases/latest)
