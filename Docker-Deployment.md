@@ -14,31 +14,47 @@
 
 ### 1. 准备目录
 
-示例假设运行数据放在 `/srv/jvedio`（路径随便换）。**media 不是要新建的目录**——它就是你 NAS 上片源已经存在的位置：
+需要两个宿主目录，**是否新建 `media` 取决于你有没有现成片源**：
+
+| 目录 | 角色 | 要新建吗 |
+| --- | --- | --- |
+| `config` | 数据库、设置、日志 | **必须新建**，应用要往里写 |
+| `media` | 你的片源 | **通常不需要**——指向现有片源目录即可；只有从零开始时才建一个空目录 |
+
+在继续之前，先确认你属于哪种情况：
+
+- **已有片源**（NAS / 移动硬盘上已有视频文件夹）：`media` 就是那个文件夹，**不要新建、不要移动**，后面 env 里把它指过去就行。
+- **从零开始**（还没有任何视频）：建一个空目录，之后往里放片。
+
+示例把运行数据放在 `/srv/jvedio`，片源放在 `/volume1/AV`（按你自己的实际路径替换）：
 
 ```text
-/srv/jvedio
-├── config/   # 数据库、设置、日志 —— 整个部署最需要备份的目录
-└── media/    # 你的片源——直接用 NAS 上已有的目录，不必新建
+/srv/jvedio/config/    # 新建：数据库、设置、日志
+/volume1/AV/           # 已存在：你的片源，不动它
 ```
 
 ```sh
-# config 是唯一必须新建的目录（应用要往里写数据）
+# 1) config 必须新建
 mkdir -p /srv/jvedio/config
 sudo chown -R 1000:1000 /srv/jvedio
-# media 不 mkdir：已有片源就把 JVEDIO_MEDIA_DIR 指向它（如 /volume1/AV）；
-# 从零开始的全新部署才建一个空 media 目录，之后往里放片。
+
+# 2) media：已有片源时什么都不做（下面是「从零开始」才需要）
+# mkdir -p /volume1/AV
 ```
+
+对照表：
 
 | 宿主目录 | 容器内 | 作用 | 丢了会怎样 |
 | --- | --- | --- | --- |
 | `config` | `/config` | 数据库、设置、日志 | 媒体库与设置全丢，必须备份 |
-| `media` | `/media` | 你的片源 | 只影响播放/扫描 |
+| `media`（你的片源目录） | `/media` | 你的片源 | 只影响播放/扫描，不会丢原件 |
+
+> **📌 后面怎么用这两个目录**：`config` 固定挂到容器 `/config`；片源目录挂到 `/media`。库的具体路径不写进配置文件——建库时在页面的目录选择器里点选（见阶段 2）。
 
 缓存不需要准备目录：镜像内已有匿名卷（`/cache`），删容器即自动清理。想把缓存落到宿主盘便于观察时，才需要叠加 `-f compose.cache.yaml`。
 
-> **⚠️ 属主必须是运行用户**
-> 容器默认以 UID/GID `1000:1000` 运行（不用 root），`config` 的属主不一致时启动即失败。换其他用户时，把 env 里的 `JVEDIO_UID` / `JVEDIO_GID` 一起改。
+> **⚠️ config 的属主必须是运行用户**
+> 容器默认以 UID/GID `1000:1000` 运行（不用 root），`config` 属主不一致会启动即失败。换其他用户时，把 env 里的 `JVEDIO_UID` / `JVEDIO_GID` 一起改。片源目录只需容器内可读，属主不必改。
 
 ### 2. 拉取镜像
 
@@ -65,8 +81,10 @@ gunzip -c JvedioDocker_12.1.1_runtime_linux-amd64.tar.gz | docker load
 ```sh
 JVEDIO_IMAGE=ghcr.io/spartawhy117/jvedionext:12.1.1
 JVEDIO_CONFIG_DIR=/srv/jvedio/config
-JVEDIO_MEDIA_DIR=/srv/jvedio/media
+JVEDIO_MEDIA_DIR=/volume1/AV          # 你的片源目录（不是新建的空目录）
 ```
+
+> `JVEDIO_MEDIA_DIR` 填**片源实际所在的目录**——就是 §1 里那个「不动它」的文件夹。填错会导致建库时看不到任何目录。
 
 其余全部有默认值，不写也能跑。需要时按需追加：
 
@@ -94,7 +112,7 @@ JVEDIO_MEDIA_DIR=/srv/jvedio/media
 docker run -d --name jvedio \
   --user 1000:1000 -p 8080:8080 \
   -v /srv/jvedio/config:/config \
-  -v /srv/jvedio/media:/media:ro \
+  -v /volume1/AV:/media:ro \
   ghcr.io/spartawhy117/jvedionext:12.1.1
 ```
 
