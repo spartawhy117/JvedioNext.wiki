@@ -74,39 +74,23 @@ gunzip -c JvedioDocker_12.1.1_runtime_linux-amd64.tar.gz | docker load
 
 镜像自带 FFmpeg / FFprobe：宿主机不需要另装，也不需要挂载 Docker socket。
 
-### 3. 写 env 文件
+### 3. 选启动方式
 
-在部署目录（按示例是 `/srv/jvedio`）新建 `jvedio.env`。**必改只有三行**：
+两种方式任选其一，**后续步骤按你的选择走**：
 
-```sh
-JVEDIO_IMAGE=ghcr.io/spartawhy117/jvedionext:12.1.1
-JVEDIO_CONFIG_DIR=/srv/jvedio/config
-JVEDIO_MEDIA_DIR=/volume1/AV          # 你的片源目录（不是新建的空目录）
-```
+| 方式 | 适合 | 需要 env 文件 | 长期维护 |
+| --- | --- | --- | --- |
+| **A. docker run** | 先跑起来看看、临时试用 | 否，参数写在命令里 | 升级时要手动改命令 |
+| **B. compose** | 长期使用、NAS 部署 | 是 | 改 env 即可升级 |
 
-> `JVEDIO_MEDIA_DIR` 填**片源实际所在的目录**——就是 §1 里那个「不动它」的文件夹。填错会导致建库时看不到任何目录。
+**选 A**：直接跳到 §4A，那里有完整命令。
+**选 B**：继续读 §4B，先写 env 再写 compose。
 
-其余全部有默认值，不写也能跑。需要时按需追加：
+### 4. 按所选方式准备并启动
 
-| 变量 | 什么时候才需要 |
-| --- | --- |
-| `JVEDIO_PORT` / `JVEDIO_UID` / `JVEDIO_GID` | 端口冲突；目录属主不是 1000 |
-| `JVEDIO_MEDIA_ACCESS=rw` | 要让应用整理、写回或物理删除文件 |
-| `JVEDIO_METATUBE_SERVER_URL` | 要抓取资料（不填只是抓取不可用） |
-| `JVEDIO_BIND_ADDRESS=127.0.0.1` | **默认已监听全部网卡**；只想本机访问时改成这个 |
-| `JVEDIO_ALLOWED_HOSTS` | 想限定只接受特定域名/IP（不填则由 LAN 模式自动纳入本机地址） |
-| `JVEDIO_CACHE_HOST_DIR` | 想把缓存落到宿主盘（同时叠加 `-f compose.cache.yaml`） |
-| `JVEDIO_AUTH_MODE=password` + `JVEDIO_ADMIN_SECRET` | headless 环境的固定口令（页面口令门见「访问控制」） |
+#### 4A. docker run（选 A 的读者看这里）
 
-> **⚠️ 保存前必须检查**
-> - 两个目录路径换成你自己的**绝对路径**；离线导入的镜像把 `JVEDIO_IMAGE` 改成 `jvedio:12.1.1`。
-> - 默认已是「局域网可访问 + 免登录」：绑定全部网卡，Host 白名单由 LAN 模式自动纳入本机地址。
-> - 只想本机使用：加 `JVEDIO_BIND_ADDRESS=127.0.0.1`。需要口令：页面「设置 → 安全」开启。
-> - 暂时不抓取资料可以不填 `JVEDIO_METATUBE_SERVER_URL`，阶段 2 再配。
-
-### 4. 启动：compose 或 docker run 任选
-
-**不想建文件？一条命令也能跑**（镜像已内置服务器模式、目录约定、LAN 默认开启与授权根，无需任何 `-e`）：
+一条命令就能跑，镜像已内置服务器模式、目录约定、LAN 默认开启与授权根，无需任何 `-e`：
 
 ```sh
 docker run -d --name jvedio \
@@ -131,7 +115,37 @@ docker run -d --name jvedio \
 - 只想本机访问：`-e JVEDIO_BIND_ADDRESS=127.0.0.1`（即只映射回环，注意 `-p` 也要跟着改）。
 - 缓存落到宿主盘：加 `-v /srv/jvedio/cache:/cache`。
 
-**推荐长期使用 compose**（便于升级与叠加口令等配置）。同目录新建 `compose.yaml`，内容如下（与仓库 `deployment/docker/compose.yaml` 字段等价，以仓库为准）：
+#### 4B. compose（选 B 的读者看这里）
+
+**第 1 步：写 env 文件。** 在部署目录（按示例是 `/srv/jvedio`）新建 `jvedio.env`，必改只有三行：
+
+```sh
+JVEDIO_IMAGE=ghcr.io/spartawhy117/jvedionext:12.1.1
+JVEDIO_CONFIG_DIR=/srv/jvedio/config
+JVEDIO_MEDIA_DIR=/volume1/AV          # 你的片源目录（不是新建的空目录）
+```
+
+> `JVEDIO_MEDIA_DIR` 填**片源实际所在的目录**——就是「准备目录」那节里说「不动它」的文件夹。填错会导致建库时看不到任何目录。
+
+其余全部有默认值。需要时按需追加：
+
+| 变量 | 什么时候才需要 |
+| --- | --- |
+| `JVEDIO_PORT` / `JVEDIO_UID` / `JVEDIO_GID` | 端口冲突；目录属主不是 1000 |
+| `JVEDIO_MEDIA_ACCESS=rw` | 要让应用整理、写回或物理删除文件 |
+| `JVEDIO_METATUBE_SERVER_URL` | 要抓取资料（不填只是抓取不可用） |
+| `JVEDIO_BIND_ADDRESS=127.0.0.1` | **默认已监听全部网卡**；只想本机访问时改成这个 |
+| `JVEDIO_ALLOWED_HOSTS` | 想限定只接受特定域名/IP（不填则由 LAN 模式自动纳入本机地址） |
+| `JVEDIO_CACHE_HOST_DIR` | 想把缓存落到宿主盘（同时叠加 `-f compose.cache.yaml`） |
+| `JVEDIO_AUTH_MODE=password` + `JVEDIO_ADMIN_SECRET` | headless 环境的固定口令（页面口令门见「访问控制」） |
+
+> **⚠️ 保存前必须检查**
+> - 两个目录路径换成你自己的**绝对路径**；离线导入的镜像把 `JVEDIO_IMAGE` 改成 `jvedio:12.1.1`。
+> - 默认已是「局域网可访问 + 免登录」：绑定全部网卡，Host 白名单由 LAN 模式自动纳入本机地址。
+> - 只想本机使用：加 `JVEDIO_BIND_ADDRESS=127.0.0.1`。需要口令：页面「设置 → 安全」开启。
+> - 暂时不抓取资料可以不填 `JVEDIO_METATUBE_SERVER_URL`，阶段 2 再配。
+
+**第 2 步：写 compose.yaml。** 同目录新建，内容如下（与仓库 `deployment/docker/compose.yaml` 字段等价，以仓库为准）：
 
 ```yaml
 services:
@@ -171,12 +185,18 @@ services:
 
 ### 5. 启动并验证
 
+**选 A 的读者**：§4A 那条 `docker run` 命令执行后容器已在后台运行，直接看下面的验证。
+
+**选 B 的读者**：先执行启动命令：
+
 ```sh
 cd /srv/jvedio
 docker compose --env-file jvedio.env -f compose.yaml up -d
 docker compose --env-file jvedio.env -f compose.yaml ps
 docker compose --env-file jvedio.env -f compose.yaml logs -f
 ```
+
+验证（两种方式通用）：
 
 1. 首次启动等几秒，浏览器打开 `http://127.0.0.1:8080` —— 默认免登录，直接进入主界面。
 2. 健康检查：`curl -f http://127.0.0.1:8080/health/ready` 有响应即就绪。
