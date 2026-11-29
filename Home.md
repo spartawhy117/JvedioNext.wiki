@@ -9,8 +9,8 @@
 
 ## 规则与兼容
 
-- [支持的影片地址与路径](Media-Paths)
 - [标准库命名规则](Naming-Rules)
+- [STRM 文件写法](STRM-Rules)
 - [MDCX 兼容使用说明](MDCX-Compatibility)
 - [WebMarker 网页入库标记说明](WebMarker-Guide)
 
